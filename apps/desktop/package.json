@@ -19,20 +19,42 @@
     "appId": "cg.fordiv.gestion",
     "productName": "FORDIV Gestion",
     "electronVersion": "45.7.0",
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.cjs", "web/**/*", "build/icon.png"],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*",
+      "build/icon.png"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
-      "icon": "build/icon.png",
-      "artifactName": "FORDIV-Gestion-${version}-${arch}-${target}.${ext}"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "FORDIV Gestion",
-      "language": "1036"
+      "language": "1036",
+      "artifactName": "FORDIV-Gestion-installation.exe"
     },
-    "portable": { "artifactName": "FORDIV-Gestion-portable.exe" }
+    "portable": {
+      "artifactName": "FORDIV-Gestion-portable.exe"
+    }
   }
 }
