@@ -9,7 +9,7 @@ import { buildApp } from "../../server/src/app";
 import { SyncStore } from "../../server/src/store";
 import { Store, alive } from "../src/db/store";
 import { SyncEngine } from "../src/sync/engine";
-import { createSale, receiveLot, recordPayment, saveClient, saveProduct, cancelSale, login } from "../src/domain/operations";
+import { createSale, receiveLot, recordPayment, saveClient, saveProduct, cancelSale, login, saveUser } from "../src/domain/operations";
 
 const TOKEN = "test-token-0123456789";
 const URL = "http://sync.test";
@@ -48,12 +48,24 @@ beforeEach(async () => {
 afterEach(() => app.close());
 
 describe("base locale", () => {
-  it("crée catalogue et comptes au premier lancement, sans rien mettre en file d'envoi", async () => {
+  it("crée le catalogue au premier lancement, sans compte par défaut ni rien en file d'envoi", async () => {
     const { store } = await device(1_000);
     expect(await store.db.products.count()).toBe(SEED_PRODUCTS.length);
+    expect(await store.db.users.count()).toBe(0);
     expect(await store.pendingCount()).toBe(0);
-    expect(await login(store, user, "1234")).not.toBeNull();
-    expect(await login(store, user, "9999")).toBeNull();
+  });
+
+  it("la gestionnaire crée son compte et son code ; le compte se synchronise", async () => {
+    const A = await device(1_000_000);
+    await saveUser(A.store, { name: "Mme Gestion", role: "gestionnaire", pin: "4821", active: true });
+    const u = (await A.store.db.users.toArray())[0]!;
+    expect(u.pinHash).not.toContain("4821");
+    expect(await login(A.store, u.id, "4821")).not.toBeNull();
+    expect(await login(A.store, u.id, "1234")).toBeNull();
+    await A.sync.syncNow();
+    const B = await device(2_000_000);
+    await B.sync.syncNow();
+    expect(await login(B.store, u.id, "4821")).not.toBeNull();
   });
 
   it("vend en FEFO, refuse la survente et l'annulation remet le stock", async () => {

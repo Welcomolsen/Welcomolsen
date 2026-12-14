@@ -47,7 +47,7 @@ export function App({ store, sync, updateBanner }: { store: Store; sync: SyncEng
   }, [view]);
 
   const toastEl = toast && <div className={`toast ${toast.kind === "error" ? "error" : ""}`} role="status">{toast.msg}</div>;
-  if (!ctx || !user) return <>{updateBanner}<Login store={store} onLogin={onLogin} />{toastEl}</>;
+  if (!ctx || !user) return <>{updateBanner}<Login store={store} sync={sync} onLogin={onLogin} />{toastEl}</>;
 
   const items = NAV.filter((n) => isManager || !n.managerOnly);
   const bottom: ViewKey[] = isManager ? ["dash", "vente", "stock", "clients", "plus"] : ["vente", "clients", "parametres"];

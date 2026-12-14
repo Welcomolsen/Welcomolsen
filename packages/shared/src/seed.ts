@@ -7,10 +7,11 @@
  * a un HLC plus récent et l'emporte partout.
  *
  * Les prix sont indicatifs : la gestionnaire les ajuste dans « Produits ».
+ * Aucun compte n'est créé : la gestionnaire crée le sien (et son code) au premier lancement.
  */
 
 import { HLC_ZERO } from "./hlc";
-import type { Category, Location, Product, User } from "./model";
+import type { Category, Location, Product } from "./model";
 
 export const SEED_LOCATIONS: Location[] = [
   { id: "loc-pv", hlc: HLC_ZERO, code: "PV", name: "Point de vente" },
@@ -19,12 +20,6 @@ export const SEED_LOCATIONS: Location[] = [
 ];
 
 export const MAIN_LOCATION_ID = "loc-pv";
-
-/** Utilisateurs par défaut. PIN 1234 (gestionnaire) et 0000 (vendeur), à changer après installation. */
-export const SEED_USERS: { id: string; name: string; role: User["role"]; pin: string; salt: string }[] = [
-  { id: "u-gestionnaire", name: "Gestionnaire", role: "gestionnaire", pin: "1234", salt: "fordiv-seed-gestionnaire" },
-  { id: "u-vendeur", name: "Vendeur", role: "vendeur", pin: "0000", salt: "fordiv-seed-vendeur" },
-];
 
 type V = [label: string, price: number, cost: number, barcode?: string];
 

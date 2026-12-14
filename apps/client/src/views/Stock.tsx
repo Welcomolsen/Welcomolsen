@@ -33,13 +33,13 @@ export function Stock() {
           {locations.map((l) => <button key={l.id} className={loc === l.id ? "on" : ""} onClick={() => setLoc(l.id)}>{l.name}</button>)}
         </div>
         {rows.length === 0 ? <div className="empty">Aucun stock ici. Utilisez « Réception de lot » pour enregistrer une production.</div> : (
-          <div className="table-wrap"><table><thead><tr><th>Produit</th><th>Lot</th><th className="right">Qté</th><th>Péremption</th><th /></tr></thead><tbody>
+          <div className="table-wrap"><table className="stack"><thead><tr><th>Produit</th><th>Lot</th><th className="right">Qté</th><th>Péremption</th><th /></tr></thead><tbody>
             {rows.map(({ l, q }) => { const x = idx.get(l.variantId); return (
               <tr key={l.id}>
-                <td>{x ? variantName(x.product, x.variant) : "?"}</td><td>{l.code}</td>
-                <td className="right num">{q < 0 ? <span className="pill p-r" title="Stock négatif : vérifier par un inventaire">{q}</span> : q}</td>
-                <td><ExpiryPill date={l.expDate} /></td>
-                <td className="right" style={{ whiteSpace: "nowrap" }}>
+                <td data-label="Produit">{x ? variantName(x.product, x.variant) : "?"}</td><td data-label="Lot">{l.code}</td>
+                <td data-label="Quantité" className="right num">{q < 0 ? <span className="pill p-r" title="Stock négatif : vérifier par un inventaire">{q}</span> : q}</td>
+                <td data-label="Péremption"><ExpiryPill date={l.expDate} /></td>
+                <td className="right">
                   <button className="btn sm" onClick={() => setModal({ kind: "transfert", lot: l })}>Transférer</button>{" "}
                   <button className="btn sm danger" onClick={() => setModal({ kind: "perte", lot: l })}>Perte</button>
                 </td>
@@ -51,10 +51,10 @@ export function Stock() {
       <div className="card" style={{ marginTop: 14 }}>
         <h2>Derniers mouvements</h2>
         {recent.length === 0 ? <div className="empty">Aucun mouvement</div> : (
-          <div className="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th>Lieu</th><th className="right">Qté</th></tr></thead><tbody>
+          <div className="table-wrap"><table className="stack"><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th>Lieu</th><th className="right">Qté</th></tr></thead><tbody>
             {recent.map((m) => { const x = idx.get(m.variantId); return (
-              <tr key={m.id}><td>{formatDateTime(m.at)}</td><td>{REASONS[m.reason]}</td><td>{x ? variantName(x.product, x.variant) : "?"} <span className="small muted">{lotById.get(m.lotId)?.code}</span></td>
-                <td>{locations.find((l) => l.id === m.locationId)?.name}</td><td className={`right num`} style={{ color: m.delta < 0 ? "var(--r)" : "var(--g)" }}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td></tr>
+              <tr key={m.id}><td data-label="Date">{formatDateTime(m.at)}</td><td data-label="Type">{REASONS[m.reason]}</td><td data-label="Produit">{x ? variantName(x.product, x.variant) : "?"} <span className="small muted">{lotById.get(m.lotId)?.code}</span></td>
+                <td data-label="Lieu">{locations.find((l) => l.id === m.locationId)?.name}</td><td data-label="Quantité" className={`right num`} style={{ color: m.delta < 0 ? "var(--r)" : "var(--g)" }}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td></tr>
             ); })}
           </tbody></table></div>
         )}
@@ -72,18 +72,22 @@ function ReceptionForm({ onClose, defaultLoc }: { onClose: () => void; defaultLo
   const locations = useLocations();
   const options = products.flatMap((p) => p.variants.map((v) => ({ p, v })));
   const today = localDay();
-  const [variantId, setVariantId] = useState(options[0]?.v.id ?? "");
+  const [chosen, setVariantId] = useState("");
+  // les listes arrivent de la base après le premier affichage : premier produit par défaut
+  const variantId = chosen || options[0]?.v.id || "";
   const sel = options.find((o) => o.v.id === variantId);
-  const [f, setF] = useState({ code: "", fabDate: today, expDate: addMonths(today, sel?.p.shelfLifeMonths ?? 12), qty: "", locationId: defaultLoc });
+  const [f, setF] = useState({ code: "", fabDate: today, expDate: "", qty: "", locationId: defaultLoc });
 
   const choose = (id: string) => {
     setVariantId(id);
     const o = options.find((x) => x.v.id === id);
-    if (o) setF((x) => ({ ...x, expDate: addMonths(x.fabDate, o.p.shelfLifeMonths) }));
+    if (o) setF((x) => ({ ...x, expDate: "" }));
   };
+  // péremption proposée = fabrication + durée de conservation du produit (modifiable)
+  const expDate = f.expDate || (sel ? addMonths(f.fabDate, sel.p.shelfLifeMonths) : f.fabDate);
   const save = async () => {
-    if (!sel) return;
-    const ok = await run(() => receiveLot(store, { productId: sel.p.id, variantId, code: f.code, fabDate: f.fabDate, expDate: f.expDate, qty: Number(f.qty), locationId: f.locationId, userId: user.id }), "Lot enregistré");
+    if (!sel) return run(() => Promise.reject(new Error("Choisissez un produit")));
+    const ok = await run(() => receiveLot(store, { productId: sel.p.id, variantId, code: f.code, fabDate: f.fabDate, expDate, qty: Number(f.qty), locationId: f.locationId, userId: user.id }), "Lot enregistré");
     if (ok) onClose();
   };
 
@@ -94,8 +98,8 @@ function ReceptionForm({ onClose, defaultLoc }: { onClose: () => void; defaultLo
         <div className="form-2">
           <Field label="N° de lot"><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="ex. YAL-2612" /></Field>
           <Field label="Quantité"><input type="number" inputMode="numeric" min={1} value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></Field>
-          <Field label="Fabrication"><input type="date" value={f.fabDate} onChange={(e) => setF({ ...f, fabDate: e.target.value, expDate: addMonths(e.target.value, sel?.p.shelfLifeMonths ?? 12) })} /></Field>
-          <Field label="Péremption"><input type="date" value={f.expDate} onChange={(e) => setF({ ...f, expDate: e.target.value })} /></Field>
+          <Field label="Fabrication"><input type="date" value={f.fabDate} onChange={(e) => setF({ ...f, fabDate: e.target.value, expDate: "" })} /></Field>
+          <Field label="Péremption"><input type="date" value={expDate} onChange={(e) => setF({ ...f, expDate: e.target.value })} /></Field>
         </div>
         <Field label="Lieu"><select value={f.locationId} onChange={(e) => setF({ ...f, locationId: e.target.value })}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
       </div>
@@ -108,7 +112,8 @@ function MoveForm({ kind, lot, from, available, onClose }: { kind: "transfert" |
   const run = useAction();
   const locations = useLocations();
   const [qty, setQty] = useState("");
-  const [to, setTo] = useState(locations.find((l) => l.id !== from)?.id ?? "");
+  const [chosenTo, setTo] = useState("");
+  const to = chosenTo || locations.find((l) => l.id !== from)?.id || "";
   const [note, setNote] = useState("");
   const save = async () => {
     const n = Number(qty);

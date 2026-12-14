@@ -38,9 +38,9 @@ export function Dashboard({ go }: { go: (v: string) => void }) {
         <div className="card">
           <h2>Péremptions (60 jours)</h2>
           {expiring.length === 0 ? <div className="empty">Aucun lot proche de la péremption</div> : (
-            <div className="table-wrap"><table><thead><tr><th>Produit</th><th>Lot</th><th className="right">Qté</th><th>Péremption</th></tr></thead><tbody>
+            <div className="table-wrap"><table className="stack"><thead><tr><th>Produit</th><th>Lot</th><th className="right">Qté</th><th>Péremption</th></tr></thead><tbody>
               {expiring.slice(0, 8).map(({ l, q }) => { const x = idx.get(l.variantId); return (
-                <tr key={l.id}><td>{x ? variantName(x.product, x.variant) : "?"}</td><td>{l.code}</td><td className="right num">{q}</td><td><ExpiryPill date={l.expDate} /></td></tr>
+                <tr key={l.id}><td data-label="Produit">{x ? variantName(x.product, x.variant) : "?"}</td><td data-label="Lot">{l.code}</td><td data-label="Quantité" className="right num">{q}</td><td data-label="Péremption"><ExpiryPill date={l.expDate} /></td></tr>
               ); })}
             </tbody></table></div>
           )}
@@ -55,11 +55,11 @@ export function Dashboard({ go }: { go: (v: string) => void }) {
       <div className="card" style={{ marginTop: 14 }}>
         <h2>Dernières ventes</h2>
         {sales.length === 0 ? <div className="empty">Aucune vente pour l'instant</div> : (
-          <div className="table-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th className="right">Total</th><th>Paiement</th></tr></thead><tbody>
+          <div className="table-wrap"><table className="stack"><thead><tr><th>N°</th><th>Date</th><th>Client</th><th className="right">Total</th><th>Paiement</th></tr></thead><tbody>
             {sales.slice(0, 8).map((s) => (
-              <tr key={s.id}><td>{s.number}</td><td>{formatDateTime(s.at)}</td><td>{clients.find((c) => c.id === s.clientId)?.name ?? "Comptoir"}</td>
-                <td className="right num">{fcfa(s.total)}</td>
-                <td>{s.status === "annulee" ? <span className="pill p-m">Annulée</span> : s.mode === "credit" ? <span className="pill p-y">Crédit</span> : <span className="pill p-g">{s.mode === "mobile" ? "Mobile money" : "Espèces"}</span>}</td></tr>
+              <tr key={s.id}><td data-label="N°">{s.number}</td><td data-label="Date">{formatDateTime(s.at)}</td><td data-label="Client">{clients.find((c) => c.id === s.clientId)?.name ?? "Comptoir"}</td>
+                <td data-label="Total" className="right num">{fcfa(s.total)}</td>
+                <td data-label="Paiement">{s.status === "annulee" ? <span className="pill p-m">Annulée</span> : s.mode === "credit" ? <span className="pill p-y">Crédit</span> : <span className="pill p-g">{s.mode === "mobile" ? "Mobile money" : "Espèces"}</span>}</td></tr>
             ))}
           </tbody></table></div>
         )}

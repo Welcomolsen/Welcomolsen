@@ -68,11 +68,14 @@ function ProductEditor({ product, onClose }: { product: Product | null; onClose:
       {isManager && <button className="btn primary" onClick={save}>Enregistrer</button>}
     </>}>
       <div className="form">
-        <div className="row">
+        <div className="row photo-row">
           <Thumb product={p} large />
           <div className="form grow">
-            <label className="btn">📷 {p.photo ? "Changer la photo" : "Ajouter une photo"}
+            <label className="btn">📷 Prendre une photo
               <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
+            </label>
+            <label className="btn">🖼️ Choisir dans la galerie
+              <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
             </label>
             {p.photo && <button className="btn danger" onClick={() => setP((x) => ({ ...x, photo: undefined }))}>Retirer la photo</button>}
           </div>

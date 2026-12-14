@@ -56,4 +56,4 @@ jobs:
           gh release create "$TAG" out/*.exe out/*.apk \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
             --title "FORDIV Gestion — version de test ${{ github.run_number }}" \
-            --notes "Windows : FORDIV-Gestion-installation.exe (installateur) ou FORDIV-Gestion-portable.exe (sans installation). Android : FORDIV-Gestion-android.apk. Codes par défaut 1234 / 0000."
+            --notes "Windows : FORDIV-Gestion-installation.exe (installateur) ou FORDIV-Gestion-portable.exe (sans installation). Android : FORDIV-Gestion-android.apk. Au premier lancement, créez le compte de la gestionnaire et son code."

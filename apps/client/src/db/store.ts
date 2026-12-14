@@ -17,8 +17,6 @@ import {
   HybridClock,
   SEED_LOCATIONS,
   SEED_PRODUCTS,
-  SEED_USERS,
-  hashPin,
   type AnyRecord,
   type Change,
   type Client,
@@ -222,22 +220,11 @@ export class Store {
   }
 
   /**
-   * Premier lancement : catalogue, lieux et comptes par défaut.
+   * Premier lancement : catalogue et lieux (aucun compte : créé par la gestionnaire).
    * Identifiants fixes + HLC_ZERO ⇒ identiques sur tous les appareils, rien à envoyer.
    */
   private async seedIfEmpty() {
     if (await this.getMeta("seeded")) return;
-    const users: User[] = await Promise.all(
-      SEED_USERS.map(async (u) => ({
-        id: u.id,
-        hlc: HLC_ZERO,
-        name: u.name,
-        role: u.role,
-        pinSalt: u.salt,
-        pinHash: await hashPin(u.pin, u.salt),
-        active: true,
-      })),
-    );
     const counter: Client = { id: COUNTER_CLIENT_ID, hlc: HLC_ZERO, name: "Client comptoir", phone: "", note: "" };
     await this.db.transaction("rw", ALL_TABLES, async () => {
       const addMissing = async (entity: EntityName, records: AnyRecord[]) => {
@@ -245,7 +232,6 @@ export class Store {
       };
       await addMissing("locations", SEED_LOCATIONS);
       await addMissing("products", SEED_PRODUCTS);
-      await addMissing("users", users);
       await addMissing("clients", [counter]);
       await this.setMeta("seeded", true);
     });

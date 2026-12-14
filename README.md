@@ -14,7 +14,7 @@ npm run dev            # application sur http://localhost:5173
 npm test               # tests (calculs, serveur, scénarios hors ligne à 2 appareils)
 ```
 
-Codes par défaut : **1234** (gestionnaire), **0000** (vendeur) — à changer dans Paramètres.
+Aucun code par défaut : au premier lancement, la gestionnaire crée son compte et son code secret (ou fait « Rejoindre » pour récupérer les comptes d'un autre appareil via la synchro). Les comptes vendeurs se créent dans Paramètres.
 
 Serveur de synchro en local :
 
