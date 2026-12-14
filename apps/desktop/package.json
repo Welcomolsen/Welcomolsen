@@ -12,12 +12,13 @@
     "typecheck": "node --check main.cjs"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "45.7.0",
     "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "cg.fordiv.gestion",
     "productName": "FORDIV Gestion",
+    "electronVersion": "45.7.0",
     "directories": { "output": "release", "buildResources": "build" },
     "files": ["main.cjs", "web/**/*", "build/icon.png"],
     "win": {
