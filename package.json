@@ -1,0 +1,23 @@
+{
+  "name": "fordiv",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FORDIV Gestion — application de gestion hors ligne (web + Android) avec synchronisation",
+  "workspaces": [
+    "packages/shared",
+    "apps/client",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @fordiv/client",
+    "desktop": "npm run start -w @fordiv/desktop",
+    "build": "npm run build -w @fordiv/shared && npm run build -w @fordiv/client",
+    "test": "npm run test -w @fordiv/shared && npm run test -w @fordiv/client",
+    "typecheck": "npm run typecheck -w @fordiv/shared -w @fordiv/client"
+  },
+  "engines": {
+    "node": ">=24",
+    "npm": ">=11"
+  },
+  "packageManager": "npm@11.21.3"
+}

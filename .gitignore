@@ -1,2 +1,12 @@
 __pycache__/
 *.pyc
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+data/
+apps/client/android/app/build/
+apps/client/android/.gradle/
+coverage/
+apps/desktop/web/
+apps/desktop/release/

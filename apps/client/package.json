@@ -1,0 +1,38 @@
+{
+  "name": "@fordiv/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Application FORDIV Gestion (web PWA + Android via Capacitor), hors ligne d'abord",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "android:sync": "vite build && cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "dexie": "^4.2.0",
+    "dexie-react-hooks": "^4.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@fordiv/shared": "*",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "fake-indexeddb": "^6.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0",
+    "vite-plugin-pwa": "^1.2.0",
+    "vitest": "^4.1.12"
+  }
+}
