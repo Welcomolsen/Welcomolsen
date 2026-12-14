@@ -1,0 +1,37 @@
+{
+  "name": "@fordiv/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FORDIV Gestion pour Windows (application de bureau, hors ligne)",
+  "author": "FORDIV",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-web": "npm run build -w @fordiv/client && node copy-web.cjs",
+    "start": "npm run prepare-web && electron .",
+    "dist:win": "npm run prepare-web && electron-builder --win --x64 --publish never",
+    "typecheck": "node --check main.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cg.fordiv.gestion",
+    "productName": "FORDIV Gestion",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.cjs", "web/**/*", "build/icon.png"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "FORDIV-Gestion-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "FORDIV Gestion",
+      "language": "1036"
+    },
+    "portable": { "artifactName": "FORDIV-Gestion-portable.exe" }
+  }
+}

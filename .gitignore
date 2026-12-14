@@ -8,3 +8,5 @@ data/
 apps/client/android/app/build/
 apps/client/android/.gradle/
 coverage/
+apps/desktop/web/
+apps/desktop/release/
