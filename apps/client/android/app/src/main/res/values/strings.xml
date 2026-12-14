@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FORDIV Gestion</string>
+    <string name="title_activity_main">FORDIV Gestion</string>
+    <string name="package_name">cg.fordiv.gestion</string>
+    <string name="custom_url_scheme">cg.fordiv.gestion</string>
+</resources>

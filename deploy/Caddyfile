@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy sync:8787
+	}
+	handle {
+		root * /srv/app
+		# le service worker doit toujours être revérifié pour livrer les mises à jour
+		header /sw.js Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

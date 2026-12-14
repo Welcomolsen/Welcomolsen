@@ -1,0 +1,31 @@
+# Déploiement sur le VPS OVH : serveur de synchro + application web, en HTTPS automatique (Caddy).
+# 1. Pointer un nom de domaine (ex. gestion.fordiv.cg) vers l'IP du VPS.
+# 2. cp .env.example .env  puis remplir DOMAIN et SYNC_TOKEN.
+# 3. docker compose up -d --build
+services:
+  sync:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    environment:
+      SYNC_TOKEN: ${SYNC_TOKEN:?SYNC_TOKEN manquant}
+      CORS_ORIGINS: https://${DOMAIN}
+    volumes:
+      - sync-data:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN manquant}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../apps/client/dist:/srv/app:ro
+      - caddy-data:/data
+    depends_on: [sync]
+
+volumes:
+  sync-data:
+  caddy-data:
