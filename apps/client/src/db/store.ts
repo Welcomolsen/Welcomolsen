@@ -20,6 +20,7 @@ import {
   type AnyRecord,
   type Change,
   type Client,
+  type PulledChange,
   type EntityMap,
   type EntityName,
   type Expense,
@@ -41,6 +42,14 @@ export interface OutboxEntry {
   queuedAt: number;
 }
 
+/** Journal local des modifications, numérotées : sert au PC principal pour servir les autres appareils. */
+export interface ChangelogEntry {
+  key: string;
+  entity: EntityName;
+  id: string;
+  seq: number;
+}
+
 export interface MetaEntry {
   key: string;
   value: unknown;
@@ -58,6 +67,7 @@ export class FordivDB extends Dexie {
   expenses!: Table<Expense, string>;
   outbox!: Table<OutboxEntry, string>;
   meta!: Table<MetaEntry, string>;
+  changelog!: Table<ChangelogEntry, string>;
 
   constructor(name: string) {
     super(name);
@@ -74,6 +84,20 @@ export class FordivDB extends Dexie {
       outbox: "key, queuedAt",
       meta: "key",
     });
+    this.version(2)
+      .stores({ changelog: "key, seq" })
+      .upgrade(async (tx) => {
+        let seq = 0;
+        for (const entity of ENTITIES) {
+          const rows = (await tx.table(entity).toArray()) as AnyRecord[];
+          for (const r of rows) {
+            if (r.hlc === HLC_ZERO) continue;
+            seq += 1;
+            await tx.table("changelog").put({ key: `${entity}:${r.id}`, entity, id: r.id, seq });
+          }
+        }
+        await tx.table("meta").put({ key: "seq", value: seq });
+      });
   }
 
   /** Accès générique (synchro) à la table d'une entité. */
@@ -91,7 +115,7 @@ export interface Writer {
   remove(entity: EntityName, id: string): Promise<void>;
 }
 
-const ALL_TABLES = [...ENTITIES, "outbox", "meta"];
+const ALL_TABLES = [...ENTITIES, "outbox", "meta", "changelog"];
 
 export type ChangeListener = () => void;
 
@@ -117,6 +141,7 @@ export class Store {
     const last = (await db.meta.get("hlc"))?.value as string | undefined;
     if (last) clock.receive(last);
     const store = new Store(db, deviceId, clock);
+    store.queueing = (await db.meta.get("syncRole"))?.value !== "hub";
     await store.seedIfEmpty();
     return store;
   }
@@ -157,7 +182,42 @@ export class Store {
     return result;
   }
 
+  /** Faux sur le PC principal : il n'envoie rien, ce sont les autres appareils qui viennent à lui. */
+  queueing = true;
+
+  private async logChange(entity: EntityName, id: string) {
+    const seq = (((await this.db.meta.get("seq"))?.value as number | undefined) ?? 0) + 1;
+    await this.db.meta.put({ key: "seq", value: seq });
+    await this.db.changelog.put({ key: `${entity}:${id}`, entity, id, seq });
+  }
+
+  /** Modifications de cet appareil (locales ou reçues) postérieures au curseur `since`. */
+  async changesSince(since: number, limit: number): Promise<{ changes: PulledChange[]; cursor: number; hasMore: boolean }> {
+    const entries = await this.db.changelog.where("seq").above(since).limit(limit + 1).toArray();
+    const hasMore = entries.length > limit;
+    const page = entries.slice(0, limit);
+    const changes: PulledChange[] = [];
+    for (const e of page) {
+      const record = await this.db.entityTable(e.entity).get(e.id);
+      if (record) changes.push({ entity: e.entity, record, seq: e.seq });
+    }
+    return { changes, cursor: page.length ? page[page.length - 1]!.seq : since, hasMore };
+  }
+
+  /** Tous les enregistrements (fichier d'échange). */
+  async snapshot(): Promise<Change[]> {
+    const out: Change[] = [];
+    for (const entity of ENTITIES) for (const record of await this.db.entityTable(entity).toArray()) out.push({ entity, record });
+    return out;
+  }
+
+  async maxHlc(): Promise<string | null> {
+    return ((await this.db.meta.get("hlc"))?.value as string | undefined) ?? null;
+  }
+
   private async queue(entity: EntityName, id: string, hlc: string) {
+    await this.logChange(entity, id);
+    if (!this.queueing) return;
     const key = `${entity}:${id}`;
     const existing = await this.db.outbox.get(key);
     await this.db.outbox.put({ key, entity, id, hlc, queuedAt: existing?.queuedAt ?? Date.now() });
@@ -176,6 +236,7 @@ export class Store {
         const local = (await table.get(record.id)) as AnyRecord | undefined;
         if (!local || record.hlc > local.hlc) {
           await table.put(record);
+          await this.logChange(entity, record.id);
           applied++;
           const key = `${entity}:${record.id}`;
           const pending = await this.db.outbox.get(key);

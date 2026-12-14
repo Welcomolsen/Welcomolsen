@@ -5,13 +5,13 @@ import { alive } from "../db/store";
 import { saveUser, setUserPin } from "../domain/operations";
 import { Field, Header, Modal } from "../ui/components";
 import { useAction, useApp, useSyncState } from "../ui/context";
-import type { SyncConfig } from "../sync/engine";
+import { saveTextFile } from "../platform";
+import { SyncPanel } from "./SyncPanel";
 
 export function Settings() {
   const { store, sync, isManager, user, notify } = useApp();
   const run = useAction();
   const state = useSyncState(sync);
-  const [cfg, setCfg] = useState<SyncConfig>({ url: "", token: "", enabled: false });
   const [prefix, setPrefix] = useState("");
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [pinFor, setPinFor] = useState<string | null>(null);
@@ -19,25 +19,15 @@ export function Settings() {
   const users = alive(useLiveQuery(() => store.db.users.toArray(), [store]) ?? []);
 
   useEffect(() => {
-    sync.getConfig().then((c) => c && setCfg(c));
     store.getMeta<string>("salePrefix").then((p) => setPrefix(p ?? store.deviceId.slice(1, 4).toUpperCase()));
     navigator.storage?.persisted?.().then(setPersisted);
   }, [sync, store]);
 
-  const saveSync = () => run(async () => {
-    if (cfg.enabled) await sync.testConnection(cfg);
-    await sync.setConfig(cfg);
-    if (cfg.enabled) await sync.syncNow();
-  }, cfg.enabled ? "Synchronisation activée" : "Synchronisation désactivée");
-
   const exportBackup = async () => {
     const data: Record<string, unknown> = { app: "fordiv", exportedAt: new Date().toISOString(), deviceId: store.deviceId };
     for (const e of ENTITIES) data[e] = await store.db.entityTable(e).toArray();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `fordiv-sauvegarde-${new Date().toISOString().slice(0, 10)}.json` });
-    a.click();
-    URL.revokeObjectURL(url);
-    notify("Sauvegarde téléchargée");
+    await saveTextFile(`fordiv-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), "application/json");
+    notify("Sauvegarde enregistrée");
   };
 
   return (
@@ -45,24 +35,8 @@ export function Settings() {
       <Header title="Paramètres" sub={`Appareil ${store.deviceId}`} />
       <div className="grid cols-2">
         <div className="card">
-          <h2>Synchronisation (facultative)</h2>
-          <p className="small muted" style={{ marginTop: 0 }}>
-            L'application fonctionne entièrement sans connexion. Activez la synchro pour partager les données entre le PC et le téléphone via le serveur FORDIV.
-            Les modifications faites hors ligne sont envoyées automatiquement au retour du réseau.
-          </p>
-          {isManager ? (
-            <div className="form">
-              <Field label="Adresse du serveur"><input value={cfg.url} placeholder="https://sync.fordiv.cg" onChange={(e) => setCfg({ ...cfg, url: e.target.value })} /></Field>
-              <Field label="Jeton de synchronisation"><input type="password" value={cfg.token} onChange={(e) => setCfg({ ...cfg, token: e.target.value })} /></Field>
-              <label className="row small"><input type="checkbox" style={{ width: 18, height: 18 }} checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} /> Synchronisation activée</label>
-              <button className="btn primary" onClick={saveSync}>Enregistrer et tester</button>
-            </div>
-          ) : <div className="small muted">Réservé à la gestionnaire.</div>}
-          <div className="small" style={{ marginTop: 14 }}>
-            État : <b>{state.status}</b> · {state.pending} modification(s) en attente d'envoi
-            {state.lastSyncAt && <> · dernière synchro {new Date(state.lastSyncAt).toLocaleString("fr-FR")}</>}
-            {state.lastError && <div style={{ color: "var(--r)" }}>{state.lastError}</div>}
-          </div>
+          <h2>Synchronisation</h2>
+          {isManager ? <SyncPanel sync={sync} notify={notify} /> : <div className="small muted">Réservé à la gestionnaire.</div>}
         </div>
         <div className="card">
           <h2>Cet appareil</h2>

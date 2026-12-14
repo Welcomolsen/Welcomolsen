@@ -1,5 +1,5 @@
 /**
- * Protocole de synchronisation client ⇄ serveur.
+ * Protocole de synchronisation entre appareils (téléphone ⇄ PC principal).
  *
  * Principe (« base locale = source de vérité ») :
  *  1. Chaque écriture locale met à jour la base de l'appareil ET ajoute une entrée
@@ -10,7 +10,8 @@
  *  3. PULL : l'appareil demande tout ce qui a changé depuis son curseur (numéro de
  *     séquence serveur) et applique ce qui est plus récent que sa version locale.
  *
- * Le serveur n'est qu'un point de rendez-vous : l'application fonctionne entièrement sans lui.
+ * Le « serveur » est l'application Windows du PC principal (Wi-Fi local, voir pairing.ts) :
+ * l'application fonctionne entièrement sans lui.
  */
 
 import { type AnyRecord, type EntityName, isEntityName } from "./model";
@@ -67,6 +68,13 @@ export function validatePush(body: unknown): PushRequest {
   if (b.changes.length > MAX_PUSH_BATCH) throw new ProtocolError(`Lot trop gros (max ${MAX_PUSH_BATCH})`);
   const changes = b.changes.map((c, i) => validateChange(c, i));
   return { protocol: PROTOCOL_VERSION, deviceId: b.deviceId, changes };
+}
+
+/** Validation défensive d'une liste de changements reçus d'un autre appareil. */
+export function validateChanges(list: unknown): Change[] {
+  if (!Array.isArray(list)) throw new ProtocolError("changes doit être une liste");
+  if (list.length > MAX_PUSH_BATCH) throw new ProtocolError(`Lot trop gros (max ${MAX_PUSH_BATCH})`);
+  return list.map((c, i) => validateChange(c, i));
 }
 
 function validateChange(c: unknown, i: number): Change {

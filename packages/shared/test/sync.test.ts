@@ -18,3 +18,22 @@ describe("seed", () => {
     expect(SEED_PRODUCTS[5]!.variants[0]!.id).toBe("v-pate-d-arachide-bada-1-5-kg");
   });
 });
+
+import { formatPairingCode, newPairingCode, normalizePairingCode, openJson, PairingError, sealJson } from "../src";
+
+describe("code d'association et chiffrement", () => {
+  it("génère, formate et relit un code", () => {
+    const c = newPairingCode();
+    expect(c).toHaveLength(16);
+    expect(normalizePairingCode(formatPairingCode(c).toLowerCase())).toBe(c);
+    expect(normalizePairingCode("ABCD-0000-1111-OOOO")).toBeNull();
+  });
+  it("chiffre et déchiffre avec le même code, refuse un autre code", async () => {
+    const a = newPairingCode();
+    const msg = await sealJson(a, { x: 1, photo: "é".repeat(1000) });
+    expect(msg.startsWith("FDSYNC1:")).toBe(true);
+    expect(msg).not.toContain("photo");
+    expect(await openJson(a, msg)).toEqual({ x: 1, photo: "é".repeat(1000) });
+    await expect(openJson(newPairingCode(), msg)).rejects.toThrow(PairingError);
+  });
+});

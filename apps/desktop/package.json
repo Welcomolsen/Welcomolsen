@@ -9,7 +9,7 @@
     "prepare-web": "npm run build -w @fordiv/client && node copy-web.cjs",
     "start": "npm run prepare-web && electron .",
     "dist:win": "npm run prepare-web && electron-builder --win --x64 --publish never",
-    "typecheck": "node --check main.cjs"
+    "typecheck": "node --check main.cjs && node --check preload.cjs"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -25,6 +25,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "web/**/*",
       "build/icon.png"
     ],
@@ -51,7 +52,9 @@
       "createDesktopShortcut": true,
       "shortcutName": "FORDIV Gestion",
       "language": "1036",
-      "artifactName": "FORDIV-Gestion-installation.exe"
+      "artifactName": "FORDIV-Gestion-installation.exe",
+      "perMachine": true,
+      "include": "build/installer.nsh"
     },
     "portable": {
       "artifactName": "FORDIV-Gestion-portable.exe"

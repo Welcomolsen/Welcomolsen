@@ -4,6 +4,7 @@ import type { User } from "@fordiv/shared";
 import { alive, type Store } from "../db/store";
 import { login, saveUser } from "../domain/operations";
 import type { SyncEngine } from "../sync/engine";
+import { JoinForm } from "./SyncPanel";
 
 export function Login({ store, sync, onLogin }: { store: Store; sync: SyncEngine; onLogin: (u: User) => void }) {
   const rows = useLiveQuery(() => store.db.users.toArray(), [store]);
@@ -15,7 +16,7 @@ export function Login({ store, sync, onLogin }: { store: Store; sync: SyncEngine
 function Brand() {
   return (
     <>
-      <img className="logo" src="./icon.svg" alt="FORDIV" />
+      <img className="logo" src="./logo-full.png" alt="FORDIV - Fortune Divine" />
       <div style={{ fontSize: 20, fontWeight: 700 }}>FORDIV Gestion</div>
     </>
   );
@@ -27,8 +28,6 @@ function FirstLaunch({ store, sync, onLogin }: { store: Store; sync: SyncEngine;
   const [name, setName] = useState("Gestionnaire");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
-  const [url, setUrl] = useState("");
-  const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -42,22 +41,6 @@ function FirstLaunch({ store, sync, onLogin }: { store: Store; sync: SyncEngine;
       await saveUser(store, { name, role: "gestionnaire", pin, active: true });
       const u = alive(await store.db.users.toArray())[0];
       if (u) onLogin(u);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const join = async () => {
-    setError("");
-    setBusy(true);
-    try {
-      const cfg = { url, token, enabled: true };
-      await sync.testConnection(cfg);
-      await sync.setConfig(cfg);
-      await sync.syncNow();
-      if (!alive(await store.db.users.toArray()).length) setError("Aucun compte trouvé sur le serveur. Créez d'abord le compte sur l'appareil principal.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -83,10 +66,10 @@ function FirstLaunch({ store, sync, onLogin }: { store: Store; sync: SyncEngine;
           </>
         ) : (
           <>
-            <p className="setup-text">Cet appareil récupère les comptes et les données d'un appareil déjà configuré, via le serveur de synchronisation.</p>
-            <input aria-label="Adresse du serveur" placeholder="https://… adresse du serveur" value={url} onChange={(e) => setUrl(e.target.value)} />
-            <input aria-label="Jeton" type="password" placeholder="Jeton de synchronisation" value={token} onChange={(e) => setToken(e.target.value)} />
-            <button className="btn accent block" disabled={busy} onClick={join}>{busy ? "Connexion…" : "Se connecter et synchroniser"}</button>
+            <p className="setup-text">Cet appareil récupère les comptes et les données du PC principal par le Wi-Fi (PC allumé, FORDIV ouvert, même Wi-Fi).</p>
+            <div className="join-box">
+              <JoinForm sync={sync} notify={(m, k) => setError(k === "error" ? m : "")} />
+            </div>
           </>
         )}
         <div className="err" role="alert">{error}</div>

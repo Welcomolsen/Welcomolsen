@@ -5,16 +5,15 @@
   "description": "FORDIV Gestion — application de gestion hors ligne (web + Android) avec synchronisation",
   "workspaces": [
     "packages/shared",
-    "apps/server",
     "apps/client",
     "apps/desktop"
   ],
   "scripts": {
     "dev": "npm run dev -w @fordiv/client",
-    "dev:server": "npm run dev -w @fordiv/server",
-    "build": "npm run build -w @fordiv/shared && npm run build -w @fordiv/client && npm run build -w @fordiv/server",
-    "test": "npm run test -w @fordiv/shared && npm run test -w @fordiv/server && npm run test -w @fordiv/client",
-    "typecheck": "npm run typecheck -w @fordiv/shared -w @fordiv/server -w @fordiv/client"
+    "desktop": "npm run start -w @fordiv/desktop",
+    "build": "npm run build -w @fordiv/shared && npm run build -w @fordiv/client",
+    "test": "npm run test -w @fordiv/shared && npm run test -w @fordiv/client",
+    "typecheck": "npm run typecheck -w @fordiv/shared -w @fordiv/client"
   },
   "engines": {
     "node": ">=24",

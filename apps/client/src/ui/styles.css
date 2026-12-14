@@ -35,7 +35,7 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 /* écran de connexion */
 .login { min-height: 100%; background: var(--g); color: #fff; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .login-box { width: 320px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.logo { width: 96px; height: 96px; border-radius: 28px; }
+.logo { width: 170px; height: auto; max-width: 60vw; border-radius: 22px; }
 .users { display: grid; grid-auto-flow: column; gap: 6px; width: 100%; background: var(--g3); padding: 4px; border-radius: 12px; }
 .users button { height: 44px; border: none; border-radius: 9px; background: transparent; color: #fff; }
 .users button.on { background: var(--y); color: var(--g); font-weight: 700; }
@@ -173,3 +173,5 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 @media (max-width: 420px) {
   .form-2 { grid-template-columns: 1fr; }
 }
+.big-code { font-size: 20px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; word-break: break-all; color: var(--g); }
+.join-box { background: #fff; color: var(--t); border-radius: 12px; padding: 14px; width: 100%; }

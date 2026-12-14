@@ -79,7 +79,7 @@ export function App({ store, sync, updateBanner }: { store: Store; sync: SyncEng
     <AppProvider value={ctx}>
       <div className="shell">
         <nav className="side" aria-label="Navigation">
-          <div className="brand"><img src="./icon.svg" alt="" />FORDIV Gestion</div>
+          <div className="brand"><img src="./logo.png" alt="" />FORDIV Gestion</div>
           {items.map((n) => (
             <button key={n.key} className={`nav-btn ${view === n.key ? "on" : ""}`} onClick={() => setView(n.key)}><span aria-hidden="true">{n.icon}</span>{n.label}</button>
           ))}

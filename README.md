@@ -1,6 +1,6 @@
 # FORDIV Gestion
 
-Application de gestion de FORDIV (ventes, stock par lots et péremption, clients et crédits) pour **web et Android**, conçue pour fonctionner **entièrement sans connexion**, avec une **synchronisation facultative** entre appareils via un petit serveur hébergé sur OVH.
+Application de gestion de FORDIV (ventes, stock par lots et péremption, clients et crédits) pour **web et Android**, conçue pour fonctionner **entièrement sans connexion**, avec une **synchronisation facultative par Wi-Fi local** : le PC Windows est le poste principal, les téléphones s'y relient avec un code d'association (même principe que GS ENVOL, sans serveur internet).
 
 Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les choix techniques et la gestion des conflits.
 
@@ -11,18 +11,13 @@ Prérequis : Node.js 24 et npm 11.
 ```bash
 npm install
 npm run dev            # application sur http://localhost:5173
-npm test               # tests (calculs, serveur, scénarios hors ligne à 2 appareils)
+npm test               # tests (calculs, chiffrement, scénarios hors ligne PC + téléphones)
+npm run desktop        # version Windows (Electron)
 ```
 
 Aucun code par défaut : au premier lancement, la gestionnaire crée son compte et son code secret (ou fait « Rejoindre » pour récupérer les comptes d'un autre appareil via la synchro). Les comptes vendeurs se créent dans Paramètres.
 
-Serveur de synchro en local :
-
-```bash
-SYNC_TOKEN=$(openssl rand -hex 24) npm run dev:server   # http://localhost:8787
-```
-
-Puis dans l'application : Paramètres › Synchronisation › adresse `http://<ip-du-pc>:8787` + jeton.
+Synchro : sur le PC, Paramètres › Synchronisation › « Faire de ce PC le poste principal » affiche l'adresse et le code ; sur le téléphone, « Rejoindre » ou Paramètres › Synchronisation, saisir l'adresse et le code.
 
 ## Android
 
@@ -33,12 +28,10 @@ npm run android:open -w @fordiv/client   # ouvre Android Studio (Run ▶ ou Buil
 
 La CI GitHub produit aussi un APK de test (artefact `fordiv-android-debug`).
 
-## Mise en ligne sur le VPS OVH
+## Windows
 
 ```bash
-npm ci && npm run build
-cd deploy && cp .env.example .env   # renseigner DOMAIN et SYNC_TOKEN
-docker compose up -d --build
+npm run dist:win -w @fordiv/desktop   # installateur + version portable dans apps/desktop/release
 ```
 
-Caddy sert l'application web et le serveur de synchro en HTTPS. `deploy/backup.sh` sauvegarde la base chaque jour (crontab).
+Le workflow GitHub « release » compile l'installateur Windows et l'APK Android et les publie dans une pré-version `test-N`.

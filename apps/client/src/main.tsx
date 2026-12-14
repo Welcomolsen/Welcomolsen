@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { Capacitor } from "@capacitor/core";
 import { Store } from "./db/store";
 import { SyncEngine } from "./sync/engine";
+import { handleLanRequest } from "./sync/hub";
+import { desktop } from "./platform";
 import { App } from "./App";
 import "./ui/styles.css";
 
@@ -32,6 +34,12 @@ async function boot() {
     const store = await Store.open();
     const sync = new SyncEngine(store);
     sync.start();
+    if (desktop) {
+      // PC Windows : répond aux téléphones reliés par le Wi-Fi
+      desktop.onHubRequest((_path, body) => handleLanRequest(sync, body));
+      const cfg = await sync.getConfig();
+      if (cfg.role === "hub") await desktop.startHub().catch(() => undefined);
+    }
     root.render(
       <StrictMode>
         <App store={store} sync={sync} updateBanner={<UpdateBanner />} />

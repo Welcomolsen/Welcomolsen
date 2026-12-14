@@ -44,13 +44,14 @@ export function Header({ title, sub, children }: { title: string; sub?: string; 
   );
 }
 
-const STATUS_TEXT = { off: "Hors ligne (synchro désactivée)", idle: "Synchronisé", syncing: "Synchronisation…", offline: "Pas de réseau", error: "Erreur de synchro" };
+const STATUS_TEXT = { off: "Appareil seul (synchro désactivée)", hub: "Poste principal", idle: "Synchronisé", syncing: "Synchronisation…", offline: "PC hors de portée", error: "Erreur de synchro" };
 
 export function SyncBadge() {
   const { sync, notify } = useApp();
   const s = useSyncState(sync);
   const when = s.lastSyncAt ? new Date(s.lastSyncAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
-  const text = s.status === "idle" && when ? `Synchro à ${when}` : STATUS_TEXT[s.status];
+  const text =
+    s.status === "idle" && when ? `Synchronisé à ${when}` : s.status === "hub" && when ? `Poste principal · dernier échange ${when}` : STATUS_TEXT[s.status];
   return (
     <div className="sync" title={s.lastError ?? ""}>
       <span className={`dot ${s.status}`} />
@@ -58,7 +59,7 @@ export function SyncBadge() {
         {text}
         {s.pending > 0 && ` · ${s.pending} en attente`}
       </span>
-      {s.status !== "off" && (
+      {s.status !== "off" && s.status !== "hub" && (
         <button
           className="btn sm"
           disabled={s.status === "syncing"}
